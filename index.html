@@ -307,7 +307,7 @@
         </div>
         <div>
           <h1 class="brand-gradient-text" style="font-size:1.35rem;font-weight:700;">RVault</h1>
-          <p class="muted">Rishikeshav's Offline Wealth &amp; Expense Ledger</p>
+          <p class="muted">Personal Offline Wealth &amp; Expense Ledger</p>
         </div>
       </div>
 
@@ -327,7 +327,7 @@
         </div>
         <div>
           <label for="setup-name" class="field-label">Full Name</label>
-          <input id="setup-name" type="text" required value="Rishikeshav" placeholder="e.g. Rishikeshav" class="dark-input" />
+          <input id="setup-name" type="text" required placeholder="e.g. XYZ" class="dark-input" />
         </div>
         <div>
           <label for="setup-whatsapp" class="field-label">WhatsApp Number (with country code)</label>
@@ -340,6 +340,7 @@
             <option value="US">United States (USD)</option>
             <option value="AE">United Arab Emirates (AED)</option>
             <option value="SA">Saudi Arabia (SAR)</option>
+            <option value="QA">Qatar (QAR)</option>
             <option value="IN">India (INR)</option>
             <option value="GB">United Kingdom (GBP)</option>
             <option value="EU">European Union (EUR)</option>
@@ -595,6 +596,7 @@
             <option value="US">United States (USD)</option>
             <option value="AE">United Arab Emirates (AED)</option>
             <option value="SA">Saudi Arabia (SAR)</option>
+            <option value="QA">Qatar (QAR)</option>
             <option value="IN">India (INR)</option>
             <option value="GB">United Kingdom (GBP)</option>
             <option value="EU">European Union (EUR)</option>
@@ -618,6 +620,7 @@
       US: { name: 'United States', code: 'USD', decimals: 2 },
       AE: { name: 'United Arab Emirates', code: 'AED', decimals: 2 },
       SA: { name: 'Saudi Arabia', code: 'SAR', decimals: 2 },
+      QA: { name: 'Qatar', code: 'QAR', decimals: 2 },
       IN: { name: 'India', code: 'INR', decimals: 2 },
       GB: { name: 'United Kingdom', code: 'GBP', decimals: 2 },
       EU: { name: 'European Union', code: 'EUR', decimals: 2 }
@@ -633,7 +636,7 @@
     let state = {
       loggedIn: false,
       profileComplete: false,
-      user: { email: '', name: 'Rishikeshav', whatsapp: '', country: 'BH' },
+      user: { email: '', name: '', whatsapp: '', country: 'BH' },
       currentYear: 2026,
       currentMonth: 11,
       baseIncome: 0,
