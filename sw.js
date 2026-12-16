@@ -1,9 +1,11 @@
-const CACHE_NAME = 'rvault-offline-v4';
+const CACHE_NAME = 'rvault-offline-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon-192.png',
+  './icon-512.png',
+  './icon-180.png'
 ];
 
 self.addEventListener('install', (event) => {
