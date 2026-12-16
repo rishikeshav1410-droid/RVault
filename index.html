@@ -189,6 +189,8 @@
         <div style="margin:14px 0;text-align:center;" class="muted">&mdash; or sign in / create account &mdash;</div>
       </div>
 
+      <div id="auth-inline-msg" class="hidden" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(153,27,27,0.45);border:1px solid #ef4444;font-size:0.8rem;color:#ffffff;"></div>
+
       <!-- Step 1: Email & Password -->
       <form id="login-form" class="stack-md">
         <div>
@@ -529,6 +531,7 @@
     ];
 
     const ACCOUNTS_KEY = 'rvault_saved_accounts_v1';
+    const PENDING_PROFILE_KEY = 'rvault_pending_profile_v1';
 
     let currentProfile = null;
     let currentExtraIncomes = [];
@@ -537,6 +540,17 @@
     let pendingAuth = { email: '', password: '' };
     let addingAccountMode = false;
     let selectedCategory = 'Food';
+
+    function setAuthMsg(msg) {
+      const box = document.getElementById('auth-inline-msg');
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
 
     function getSavedAccounts() {
       try {
@@ -624,6 +638,31 @@
       }
 
       if (!prof) {
+        // Check if we saved pending profile details before email confirmation
+        try {
+          const pendingRaw = localStorage.getItem(PENDING_PROFILE_KEY);
+          if (pendingRaw) {
+            const p = JSON.parse(pendingRaw);
+            if (p && p.email && p.email.toLowerCase() === (user.email || '').toLowerCase()) {
+              const row = {
+                id: user.id,
+                email: p.email,
+                name: p.name,
+                whatsapp: p.whatsapp,
+                country: p.country,
+                fixed_income: p.fixed_income,
+                savings_goal: 0,
+                current_year: 2026,
+                current_month: 12
+              };
+              const { error: upsertErr } = await sb.from('profiles').upsert(row);
+              if (!upsertErr) {
+                localStorage.removeItem(PENDING_PROFILE_KEY);
+                return await loadUserCloudData(user);
+              }
+            }
+          }
+        } catch (e) {}
         pendingAuth.email = user.email || '';
         currentProfile = null;
         renderAuthOrApp();
@@ -957,6 +996,7 @@
     // Auth Events
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      setAuthMsg('');
       const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
       const btn = document.getElementById('login-submit-btn');
@@ -971,13 +1011,19 @@
         return;
       }
 
-      if (error && error.message.toLowerCase().includes('invalid login')) {
+      const msg = (error && error.message || '').toLowerCase();
+      if (msg.includes('email not confirmed')) {
+        setAuthMsg('Please open your email inbox and click the Supabase confirmation link, then click Sign In again.');
+        return;
+      }
+
+      if (msg.includes('invalid login')) {
         pendingAuth = { email, password };
         renderAuthOrApp();
         return;
       }
 
-      showToast(error ? error.message : 'Unable to sign in', 'error');
+      setAuthMsg(error ? error.message : 'Unable to sign in');
     });
 
     document.getElementById('auth-accounts-list').addEventListener('click', async (e) => {
@@ -998,21 +1044,38 @@
       const btn = document.getElementById('setup-submit-btn');
       btn.disabled = true;
 
+      setAuthMsg('');
+      const pendingProfile = {
+        email: pendingAuth.email,
+        name: document.getElementById('setup-name').value.trim(),
+        whatsapp: document.getElementById('setup-whatsapp').value.trim(),
+        country: document.getElementById('setup-country').value,
+        fixed_income: parseFloat(document.getElementById('setup-base-income').value) || 0
+      };
+      try { localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(pendingProfile)); } catch (e) {}
+
       let user = (await sb.auth.getUser()).data.user;
       if (!user) {
         const { data: signUpData, error: signUpErr } = await sb.auth.signUp({
           email: pendingAuth.email,
           password: pendingAuth.password
         });
-        if (signUpErr || !signUpData.user) {
+        if (signUpErr) {
           btn.disabled = false;
-          showToast(signUpErr ? signUpErr.message : 'Sign up failed', 'error');
+          const em = signUpErr.message.toLowerCase();
+          if (em.includes('already registered')) {
+            setAuthMsg('Account already exists. Check your email inbox for the confirmation link, or go back and sign in with your password.');
+          } else {
+            setAuthMsg(signUpErr.message);
+          }
           return;
         }
         user = signUpData.user;
         if (!signUpData.session) {
           btn.disabled = false;
-          showToast('Check your email to confirm your account, or turn off Confirm Email in Supabase.', 'error');
+          pendingAuth = { email: '', password: '' };
+          renderAuthOrApp();
+          setAuthMsg('Account created! Check your email inbox for the Supabase confirmation link, click it, then sign in with your email & password.');
           return;
         }
       }
