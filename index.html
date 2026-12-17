@@ -61,8 +61,26 @@
     .ghost-btn { background: #18181b; color: #ffffff; border-color: rgba(255, 255, 255, 0.16); }
     .ghost-btn:hover { background: #27272a; }
     .dark-input {
-      width: 100%; background-color: #121215; border: 1px solid rgba(255, 255, 255, 0.18);
+      display: block; width: 100%; max-width: 100%; min-width: 0; height: 42px;
+      background-color: #121215; border: 1px solid rgba(255, 255, 255, 0.18);
       color: #ffffff; border-radius: 12px; padding: 10px 14px; font-size: 0.875rem;
+      line-height: 1.25; font-family: inherit;
+    }
+    select.dark-input { padding-right: 12px; }
+    input[type="date"].dark-input {
+      -webkit-appearance: none; appearance: none;
+      color-scheme: dark;
+      text-align: left;
+      padding: 10px 14px;
+    }
+    input[type="date"].dark-input::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
+    input[type="date"].dark-input::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.85;
+      margin-left: 8px;
     }
     .dark-input:focus { outline: none; border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25); }
     label.field-label { display: block; font-size: 0.78rem; font-weight: 500; color: #e4e4e7; margin-bottom: 6px; }
@@ -155,7 +173,7 @@
     #print-sheet { display: none; }
     @media print {
       body { background: #ffffff !important; color: #09090b !important; background-image: none !important; }
-      #auth-view, #app-view, #profile-modal, #accounts-modal, #toast-container { display: none !important; }
+      #auth-view, #app-view, #profile-modal, #accounts-modal, #edit-history-modal, #delete-history-modal, #toast-container { display: none !important; }
       #print-sheet { display: block !important; padding: 24px; font-family: sans-serif; color: #09090b; }
       .print-head { border-bottom: 2px solid #dc2626; padding-bottom: 12px; margin-bottom: 16px; }
       .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
@@ -254,7 +272,6 @@
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="brand-gradient-text" style="font-size:1.05rem;font-weight:700;">RVault</span>
                 <span id="header-month-badge" class="badge"></span>
-                <span class="db-pill"><span class="dot-live"></span><span>Supabase Cloud</span></span>
               </div>
               <p id="header-user-info" class="muted"></p>
             </div>
@@ -262,7 +279,6 @@
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="open-accounts-btn" type="button" class="btn btn-sm white-btn">Switch / Add Account</button>
-            <button id="advance-month-btn" type="button" class="btn btn-sm crimson-btn">Close Month</button>
             <button id="open-profile-btn" type="button" class="btn btn-sm ghost-btn">Profile</button>
           </div>
         </div>
@@ -507,6 +523,63 @@
     </div>
   </div>
 
+  <!-- Edit Monthly Report Modal -->
+  <div id="edit-history-modal" class="modal-backdrop hidden">
+    <div class="luxury-card auth-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:1rem;font-weight:700;">Edit Monthly Report</h3>
+        <button id="close-edit-history-modal" type="button" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <form id="edit-history-form" class="stack-sm">
+        <input id="eh-id" type="hidden" />
+        <div>
+          <label class="field-label">Month Label</label>
+          <input id="eh-label" type="text" required class="dark-input" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="field-label">Fixed Income</label>
+            <input id="eh-fixed" type="number" step="0.01" min="0" required class="dark-input" />
+          </div>
+          <div>
+            <label class="field-label">Extra Income</label>
+            <input id="eh-extra" type="number" step="0.01" min="0" required class="dark-input" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div>
+            <label class="field-label">Food</label>
+            <input id="eh-food" type="number" step="0.01" min="0" required class="dark-input" />
+          </div>
+          <div>
+            <label class="field-label">Grocery</label>
+            <input id="eh-grocery" type="number" step="0.01" min="0" required class="dark-input" />
+          </div>
+          <div>
+            <label class="field-label">Other</label>
+            <input id="eh-other" type="number" step="0.01" min="0" required class="dark-input" />
+          </div>
+        </div>
+        <p class="muted" style="margin:4px 0;">Total Expenses and Net Savings recalculate automatically.</p>
+        <button type="submit" class="btn white-btn btn-full">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Monthly Report Confirmation Modal -->
+  <div id="delete-history-modal" class="modal-backdrop hidden">
+    <div class="luxury-card auth-box" style="max-width:380px;">
+      <h3 style="font-size:1rem;font-weight:700;margin-bottom:8px;">Delete Monthly Report?</h3>
+      <p class="muted" style="margin-bottom:18px;font-size:0.84rem;">
+        Are you sure you want to permanently delete the report for <strong id="dh-label" style="color:#ffffff;"></strong>? This cannot be undone.
+      </p>
+      <div style="display:flex;gap:10px;">
+        <button id="cancel-delete-history" type="button" class="btn ghost-btn" style="flex:1;">Cancel</button>
+        <button id="confirm-delete-history" type="button" class="btn crimson-btn" style="flex:1;">Delete Report</button>
+      </div>
+    </div>
+  </div>
+
   <div id="print-sheet"></div>
 
   <script>
@@ -652,8 +725,8 @@
                 country: p.country,
                 fixed_income: p.fixed_income,
                 savings_goal: 0,
-                current_year: 2026,
-                current_month: 12
+                current_year: new Date().getFullYear(),
+                current_month: new Date().getMonth() + 1
               };
               const { error: upsertErr } = await sb.from('profiles').upsert(row);
               if (!upsertErr) {
@@ -675,6 +748,9 @@
         saveAccountSession(prof, sessData.session);
       }
 
+      prof = await autoCloseEndedMonths(user, prof);
+      currentProfile = prof;
+
       const mKey = getMonthKey(prof.current_year, prof.current_month);
 
       const [expRes, incRes, histRes] = await Promise.all([
@@ -688,7 +764,84 @@
       currentHistory = histRes.data || [];
       addingAccountMode = false;
       renderAuthOrApp();
+      scheduleMidnightRollover();
       return true;
+    }
+
+    let midnightTimer = null;
+
+    async function autoCloseEndedMonths(user, prof) {
+      const now = new Date();
+      const nowYear = now.getFullYear();
+      const nowMonth = now.getMonth() + 1;
+      let year = prof.current_year;
+      let month = prof.current_month;
+      let closedAny = false;
+
+      while (year < nowYear || (year === nowYear && month < nowMonth)) {
+        const mKey = getMonthKey(year, month);
+        const label = `${MONTH_NAMES[month - 1]} ${year}`;
+
+        const { data: existingArch } = await sb
+          .from('monthly_archives')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('month_key', mKey)
+          .maybeSingle();
+
+        if (!existingArch) {
+          const [expR, incR] = await Promise.all([
+            sb.from('expenses').select('*').eq('user_id', user.id).eq('month_key', mKey),
+            sb.from('extra_incomes').select('*').eq('user_id', user.id).eq('month_key', mKey)
+          ]);
+          const s = computeSummary(prof.fixed_income, incR.data || [], expR.data || []);
+          await sb.from('monthly_archives').insert({
+            user_id: user.id,
+            month_key: mKey,
+            label,
+            fixed_income: prof.fixed_income,
+            extra_total: s.extraTotal,
+            food_total: s.foodTotal,
+            grocery_total: s.groceryTotal,
+            other_total: s.otherTotal,
+            total_expenses: s.totalExpenses,
+            net_savings: s.netSavings
+          });
+        }
+
+        month += 1;
+        if (month > 12) {
+          month = 1;
+          year += 1;
+        }
+        closedAny = true;
+      }
+
+      if (closedAny) {
+        const { error: updErr } = await sb.from('profiles').update({
+          current_year: year,
+          current_month: month
+        }).eq('id', user.id);
+        if (!updErr) {
+          prof.current_year = year;
+          prof.current_month = month;
+          showToast('Previous month closed automatically!');
+        }
+      }
+      return prof;
+    }
+
+    function scheduleMidnightRollover() {
+      if (midnightTimer) clearTimeout(midnightTimer);
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+      const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+      midnightTimer = setTimeout(async () => {
+        const { data } = await sb.auth.getUser();
+        if (data && data.user && currentProfile) {
+          await loadUserCloudData(data.user);
+        }
+      }, delay);
     }
 
     function renderAuthOrApp() {
@@ -883,7 +1036,7 @@
     function renderHistoryTab() {
       const container = document.getElementById('history-list');
       if (currentHistory.length === 0) {
-        container.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0;">No archived months yet. Click "Close Month" in the header when a month finishes.</div>`;
+        container.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:30px 0;">No archived months yet. Each month closes automatically at 12:00 AM after its last day.</div>`;
         return;
       }
 
@@ -910,7 +1063,11 @@
               <span>Grocery: ${formatMoney(m.grocery_total)}</span>
               <span>Other: ${formatMoney(m.other_total)}</span>
             </div>
-            <button type="button" data-hist-pdf="${m.id}" class="btn btn-sm white-btn btn-full">Save / Print PDF</button>
+            <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;">
+              <button type="button" data-hist-pdf="${m.id}" class="btn btn-sm white-btn">Save / Print PDF</button>
+              <button type="button" data-hist-edit="${m.id}" class="btn btn-sm ghost-btn">Edit</button>
+              <button type="button" data-hist-del="${m.id}" class="btn btn-sm crimson-btn">Delete</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -1088,8 +1245,8 @@
         country: document.getElementById('setup-country').value,
         fixed_income: parseFloat(document.getElementById('setup-base-income').value) || 0,
         savings_goal: 0,
-        current_year: 2026,
-        current_month: 12
+        current_year: new Date().getFullYear(),
+        current_month: new Date().getMonth() + 1
       };
 
       const { error: insErr } = await sb.from('profiles').upsert(profileRow);
@@ -1273,59 +1430,87 @@
       );
     });
 
-    // Close Month Archive
-    document.getElementById('advance-month-btn').addEventListener('click', async () => {
-      const label = `${MONTH_NAMES[currentProfile.current_month - 1]} ${currentProfile.current_year}`;
-      const mKey = getMonthKey(currentProfile.current_year, currentProfile.current_month);
-      const s = computeSummary(currentProfile.fixed_income, currentExtraIncomes, currentExpenses);
-
-      const { data: archived, error: archErr } = await sb.from('monthly_archives').insert({
-        user_id: currentProfile.id,
-        month_key: mKey,
-        label,
-        fixed_income: currentProfile.fixed_income,
-        extra_total: s.extraTotal,
-        food_total: s.foodTotal,
-        grocery_total: s.groceryTotal,
-        other_total: s.otherTotal,
-        total_expenses: s.totalExpenses,
-        net_savings: s.netSavings
-      }).select().single();
-
-      if (archErr) { showToast(archErr.message, 'error'); return; }
-
-      let nextMonth = currentProfile.current_month + 1;
-      let nextYear = currentProfile.current_year;
-      if (nextMonth > 12) {
-        nextMonth = 1;
-        nextYear += 1;
-      }
-
-      const { error: updErr } = await sb.from('profiles').update({
-        current_month: nextMonth,
-        current_year: nextYear
-      }).eq('id', currentProfile.id);
-
-      if (updErr) { showToast(updErr.message, 'error'); return; }
-
-      currentProfile.current_month = nextMonth;
-      currentProfile.current_year = nextYear;
-      currentHistory.unshift(archived);
-      currentExtraIncomes = [];
-      currentExpenses = [];
-      renderDashboard();
-      showToast(`${label} archived to Supabase!`);
-    });
+    let pendingDeleteHistoryId = null;
 
     document.getElementById('history-list').addEventListener('click', (e) => {
       const pdfBtn = e.target.closest('[data-hist-pdf]');
-      if (!pdfBtn) return;
-      const m = currentHistory.find(h => h.id === pdfBtn.dataset.histPdf);
-      if (!m) return;
-      printPdfStatement(
-        m.label, m.fixed_income, m.extra_total,
-        m.food_total, m.grocery_total, m.other_total, m.total_expenses, m.net_savings, []
-      );
+      if (pdfBtn) {
+        const m = currentHistory.find(h => h.id === pdfBtn.dataset.histPdf);
+        if (!m) return;
+        printPdfStatement(
+          m.label, m.fixed_income, m.extra_total,
+          m.food_total, m.grocery_total, m.other_total, m.total_expenses, m.net_savings, []
+        );
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-hist-edit]');
+      if (editBtn) {
+        const m = currentHistory.find(h => h.id === editBtn.dataset.histEdit);
+        if (!m) return;
+        document.getElementById('eh-id').value = m.id;
+        document.getElementById('eh-label').value = m.label;
+        document.getElementById('eh-fixed').value = Number(m.fixed_income) || 0;
+        document.getElementById('eh-extra').value = Number(m.extra_total) || 0;
+        document.getElementById('eh-food').value = Number(m.food_total) || 0;
+        document.getElementById('eh-grocery').value = Number(m.grocery_total) || 0;
+        document.getElementById('eh-other').value = Number(m.other_total) || 0;
+        document.getElementById('edit-history-modal').classList.remove('hidden');
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-hist-del]');
+      if (delBtn) {
+        const m = currentHistory.find(h => h.id === delBtn.dataset.histDel);
+        if (!m) return;
+        pendingDeleteHistoryId = m.id;
+        document.getElementById('dh-label').textContent = m.label;
+        document.getElementById('delete-history-modal').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('close-edit-history-modal').addEventListener('click', () => {
+      document.getElementById('edit-history-modal').classList.add('hidden');
+    });
+
+    document.getElementById('edit-history-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('eh-id').value;
+      const label = document.getElementById('eh-label').value.trim();
+      const fixed_income = parseFloat(document.getElementById('eh-fixed').value) || 0;
+      const extra_total = parseFloat(document.getElementById('eh-extra').value) || 0;
+      const food_total = parseFloat(document.getElementById('eh-food').value) || 0;
+      const grocery_total = parseFloat(document.getElementById('eh-grocery').value) || 0;
+      const other_total = parseFloat(document.getElementById('eh-other').value) || 0;
+      const total_expenses = food_total + grocery_total + other_total;
+      const net_savings = (fixed_income + extra_total) - total_expenses;
+
+      const updates = { label, fixed_income, extra_total, food_total, grocery_total, other_total, total_expenses, net_savings };
+      const { error } = await sb.from('monthly_archives').update(updates).eq('id', id);
+      if (error) { showToast(error.message, 'error'); return; }
+
+      currentHistory = currentHistory.map(h => h.id === id ? { ...h, ...updates } : h);
+      document.getElementById('edit-history-modal').classList.add('hidden');
+      renderHistoryTab();
+      showToast('Monthly report updated');
+    });
+
+    document.getElementById('cancel-delete-history').addEventListener('click', () => {
+      pendingDeleteHistoryId = null;
+      document.getElementById('delete-history-modal').classList.add('hidden');
+    });
+
+    document.getElementById('confirm-delete-history').addEventListener('click', async () => {
+      if (!pendingDeleteHistoryId) return;
+      const id = pendingDeleteHistoryId;
+      const { error } = await sb.from('monthly_archives').delete().eq('id', id);
+      if (error) { showToast(error.message, 'error'); return; }
+
+      currentHistory = currentHistory.filter(h => h.id !== id);
+      pendingDeleteHistoryId = null;
+      document.getElementById('delete-history-modal').classList.add('hidden');
+      renderHistoryTab();
+      showToast('Monthly report deleted');
     });
 
     // Profile Modal
@@ -1370,6 +1555,17 @@
         renderAuthOrApp();
       }
     })();
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && currentProfile) {
+        const now = new Date();
+        if (currentProfile.current_year < now.getFullYear() ||
+            (currentProfile.current_year === now.getFullYear() && currentProfile.current_month < now.getMonth() + 1)) {
+          const { data } = await sb.auth.getUser();
+          if (data && data.user) await loadUserCloudData(data.user);
+        }
+      }
+    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
