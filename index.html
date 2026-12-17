@@ -209,24 +209,40 @@
 
       <div id="auth-inline-msg" class="hidden" style="margin-bottom:14px;padding:10px 12px;border-radius:10px;background:rgba(153,27,27,0.45);border:1px solid #ef4444;font-size:0.8rem;color:#ffffff;"></div>
 
-      <!-- Step 1: Email & Password -->
+      <!-- Mode Switcher: Sign In vs Create Account -->
+      <div id="auth-mode-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+        <button id="auth-tab-signin" type="button" class="btn btn-sm crimson-btn">Sign In</button>
+        <button id="auth-tab-signup" type="button" class="btn btn-sm ghost-btn">Create Account</button>
+      </div>
+
+      <!-- Sign In Form (Existing Accounts Only) -->
       <form id="login-form" class="stack-md">
         <div>
           <label for="login-email" class="field-label">Email ID</label>
-          <input id="login-email" type="email" required placeholder="you@example.com" class="dark-input" />
+          <input id="login-email" type="email" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="you@example.com" class="dark-input" />
         </div>
         <div>
-          <label for="login-password" class="field-label">Password (6+ characters)</label>
-          <input id="login-password" type="password" minlength="6" required placeholder="Enter or create a password" class="dark-input" />
+          <label for="login-password" class="field-label">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password" class="dark-input" />
         </div>
-        <button id="login-submit-btn" type="submit" class="btn white-btn btn-full">Sign In / Create Account</button>
+        <button id="login-submit-btn" type="submit" class="btn white-btn btn-full">Sign In</button>
         <button id="cancel-add-account-btn" type="button" class="btn ghost-btn btn-full hidden">Back to Active Account</button>
       </form>
 
-      <!-- Step 2: New Account Profile Setup -->
-      <form id="profile-setup-form" class="stack-md hidden">
-        <div style="padding:10px 12px;border-radius:10px;background:rgba(127,29,29,0.5);border:1px solid rgba(255,255,255,0.2);font-size:0.76rem;">
-          Creating permanent cloud account for <strong id="setup-email-display"></strong>.
+      <!-- Create Account Form (New Users Only) -->
+      <form id="profile-setup-form" class="stack-sm hidden">
+        <div id="setup-email-pw-wrap" class="stack-sm">
+          <div>
+            <label for="signup-email" class="field-label">Email ID</label>
+            <input id="signup-email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="you@example.com" class="dark-input" />
+          </div>
+          <div>
+            <label for="signup-password" class="field-label">Create Password (6+ characters)</label>
+            <input id="signup-password" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" class="dark-input" />
+          </div>
+        </div>
+        <div id="setup-existing-user-banner" class="hidden" style="padding:10px 12px;border-radius:10px;background:rgba(127,29,29,0.5);border:1px solid rgba(255,255,255,0.2);font-size:0.76rem;">
+          Finish setting up profile for <strong id="setup-email-display"></strong>.
         </div>
         <div>
           <label for="setup-name" class="field-label">Full Name</label>
@@ -254,7 +270,7 @@
           <input id="setup-base-income" type="number" step="0.01" min="0" required placeholder="Enter fixed monthly income" class="dark-input" />
           <p class="muted" style="margin-top:4px;">Saved automatically for every month.</p>
         </div>
-        <button id="setup-submit-btn" type="submit" class="btn white-btn btn-full">Save to Cloud &amp; Open RVault</button>
+        <button id="setup-submit-btn" type="submit" class="btn white-btn btn-full">Create Account &amp; Save</button>
       </form>
     </div>
   </div>
@@ -611,6 +627,8 @@
     let currentExpenses = [];
     let currentHistory = [];
     let pendingAuth = { email: '', password: '' };
+    let authMode = 'signin'; // 'signin' | 'signup'
+    let needsProfileCompletion = false;
     let addingAccountMode = false;
     let selectedCategory = 'Food';
 
@@ -737,6 +755,8 @@
           }
         } catch (e) {}
         pendingAuth.email = user.email || '';
+        needsProfileCompletion = true;
+        authMode = 'signup';
         currentProfile = null;
         renderAuthOrApp();
         return false;
@@ -851,6 +871,11 @@
       const setupForm = document.getElementById('profile-setup-form');
       const savedWrap = document.getElementById('auth-saved-accounts');
       const cancelBtn = document.getElementById('cancel-add-account-btn');
+      const modeTabs = document.getElementById('auth-mode-tabs');
+      const tabSignIn = document.getElementById('auth-tab-signin');
+      const tabSignUp = document.getElementById('auth-tab-signup');
+      const pwWrap = document.getElementById('setup-email-pw-wrap');
+      const existingBanner = document.getElementById('setup-existing-user-banner');
 
       const savedAccounts = getSavedAccounts();
 
@@ -858,7 +883,7 @@
         authView.classList.remove('hidden');
         appView.classList.add('hidden');
 
-        if (savedAccounts.length > 0 && !pendingAuth.email) {
+        if (savedAccounts.length > 0 && !needsProfileCompletion) {
           savedWrap.classList.remove('hidden');
           document.getElementById('auth-accounts-list').innerHTML = savedAccounts.map(acc => `
             <div class="account-row" data-auth-pick="${acc.userId}">
@@ -876,17 +901,24 @@
           savedWrap.classList.add('hidden');
         }
 
-        if (currentProfile && addingAccountMode) {
-          cancelBtn.classList.remove('hidden');
-        } else {
-          cancelBtn.classList.add('hidden');
-        }
+        cancelBtn.classList.toggle('hidden', !(currentProfile && addingAccountMode));
+        modeTabs.classList.toggle('hidden', needsProfileCompletion);
 
-        if (pendingAuth.email) {
+        if (authMode === 'signup' || needsProfileCompletion) {
+          tabSignIn.className = 'btn btn-sm ghost-btn';
+          tabSignUp.className = 'btn btn-sm crimson-btn';
           loginForm.classList.add('hidden');
           setupForm.classList.remove('hidden');
-          document.getElementById('setup-email-display').textContent = pendingAuth.email;
+          pwWrap.classList.toggle('hidden', needsProfileCompletion);
+          existingBanner.classList.toggle('hidden', !needsProfileCompletion);
+          document.getElementById('signup-email').required = !needsProfileCompletion;
+          document.getElementById('signup-password').required = !needsProfileCompletion;
+          if (needsProfileCompletion) {
+            document.getElementById('setup-email-display').textContent = pendingAuth.email;
+          }
         } else {
+          tabSignIn.className = 'btn btn-sm crimson-btn';
+          tabSignUp.className = 'btn btn-sm ghost-btn';
           loginForm.classList.remove('hidden');
           setupForm.classList.add('hidden');
         }
@@ -1150,7 +1182,22 @@
       showToast(`Switched to ${currentProfile ? currentProfile.name : data.user.email}`);
     }
 
-    // Auth Events
+    // Auth Mode Tabs
+    document.getElementById('auth-tab-signin').addEventListener('click', () => {
+      authMode = 'signin';
+      needsProfileCompletion = false;
+      setAuthMsg('');
+      renderAuthOrApp();
+    });
+
+    document.getElementById('auth-tab-signup').addEventListener('click', () => {
+      authMode = 'signup';
+      needsProfileCompletion = false;
+      setAuthMsg('');
+      renderAuthOrApp();
+    });
+
+    // Sign In Form (never kicks returning user to new-account setup on wrong password)
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       setAuthMsg('');
@@ -1159,28 +1206,27 @@
       const btn = document.getElementById('login-submit-btn');
       btn.disabled = true;
 
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (!error && data.user) {
+          const loaded = await loadUserCloudData(data.user);
+          if (loaded) showToast('Welcome back!');
+          return;
+        }
 
-      if (!error && data.user) {
-        await loadUserCloudData(data.user);
-        showToast('Signed in to RVault Cloud');
-        return;
+        const msg = (error && error.message || '').toLowerCase();
+        if (msg.includes('email not confirmed')) {
+          setAuthMsg('Please open your email inbox and click the confirmation link, then try signing in again.');
+        } else if (msg.includes('invalid login')) {
+          setAuthMsg('Incorrect email or password. Please double-check your password, or tap "Create Account" if you are a new user.');
+        } else {
+          setAuthMsg(error ? error.message : 'Unable to sign in.');
+        }
+      } catch (err) {
+        setAuthMsg('Connection error. Please check your internet and try again.');
+      } finally {
+        btn.disabled = false;
       }
-
-      const msg = (error && error.message || '').toLowerCase();
-      if (msg.includes('email not confirmed')) {
-        setAuthMsg('Please open your email inbox and click the Supabase confirmation link, then click Sign In again.');
-        return;
-      }
-
-      if (msg.includes('invalid login')) {
-        pendingAuth = { email, password };
-        renderAuthOrApp();
-        return;
-      }
-
-      setAuthMsg(error ? error.message : 'Unable to sign in');
     });
 
     document.getElementById('auth-accounts-list').addEventListener('click', async (e) => {
@@ -1200,67 +1246,86 @@
       e.preventDefault();
       const btn = document.getElementById('setup-submit-btn');
       btn.disabled = true;
-
       setAuthMsg('');
-      const pendingProfile = {
-        email: pendingAuth.email,
-        name: document.getElementById('setup-name').value.trim(),
-        whatsapp: document.getElementById('setup-whatsapp').value.trim(),
-        country: document.getElementById('setup-country').value,
-        fixed_income: parseFloat(document.getElementById('setup-base-income').value) || 0
-      };
-      try { localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(pendingProfile)); } catch (e) {}
 
-      let user = (await sb.auth.getUser()).data.user;
-      if (!user) {
-        const { data: signUpData, error: signUpErr } = await sb.auth.signUp({
-          email: pendingAuth.email,
-          password: pendingAuth.password
-        });
-        if (signUpErr) {
-          btn.disabled = false;
-          const em = signUpErr.message.toLowerCase();
-          if (em.includes('already registered')) {
-            setAuthMsg('Account already exists. Check your email inbox for the confirmation link, or go back and sign in with your password.');
-          } else {
-            setAuthMsg(signUpErr.message);
+      try {
+        const email = needsProfileCompletion
+          ? pendingAuth.email
+          : document.getElementById('signup-email').value.trim().toLowerCase();
+        const password = needsProfileCompletion
+          ? ''
+          : document.getElementById('signup-password').value;
+
+        const pendingProfile = {
+          email,
+          name: document.getElementById('setup-name').value.trim(),
+          whatsapp: document.getElementById('setup-whatsapp').value.trim(),
+          country: document.getElementById('setup-country').value,
+          fixed_income: parseFloat(document.getElementById('setup-base-income').value) || 0
+        };
+        try { localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(pendingProfile)); } catch (err) {}
+
+        let user = null;
+        if (needsProfileCompletion) {
+          user = (await sb.auth.getUser()).data.user;
+        } else {
+          const { data: signUpData, error: signUpErr } = await sb.auth.signUp({ email, password });
+          if (signUpErr) {
+            const em = signUpErr.message.toLowerCase();
+            if (em.includes('already registered')) {
+              authMode = 'signin';
+              renderAuthOrApp();
+              document.getElementById('login-email').value = email;
+              setAuthMsg('This email is already registered. Please sign in with your password.');
+            } else {
+              setAuthMsg(signUpErr.message);
+            }
+            return;
           }
+          user = signUpData.user;
+          if (!signUpData.session) {
+            authMode = 'signin';
+            pendingAuth = { email: '', password: '' };
+            renderAuthOrApp();
+            document.getElementById('login-email').value = email;
+            setAuthMsg('Account created! Check your email inbox for the confirmation link, click it, then sign in here.');
+            return;
+          }
+        }
+
+        const profileRow = {
+          id: user.id,
+          email: pendingProfile.email,
+          name: pendingProfile.name,
+          whatsapp: pendingProfile.whatsapp,
+          country: pendingProfile.country,
+          fixed_income: pendingProfile.fixed_income,
+          savings_goal: 0,
+          current_year: new Date().getFullYear(),
+          current_month: new Date().getMonth() + 1
+        };
+
+        const { error: insErr } = await sb.from('profiles').upsert(profileRow);
+        if (insErr) {
+          setAuthMsg(insErr.message);
           return;
         }
-        user = signUpData.user;
-        if (!signUpData.session) {
-          btn.disabled = false;
-          pendingAuth = { email: '', password: '' };
-          renderAuthOrApp();
-          setAuthMsg('Account created! Check your email inbox for the Supabase confirmation link, click it, then sign in with your email & password.');
-          return;
-        }
+
+        try { localStorage.removeItem(PENDING_PROFILE_KEY); } catch (err) {}
+        pendingAuth = { email: '', password: '' };
+        needsProfileCompletion = false;
+        authMode = 'signin';
+        document.getElementById('login-email').value = '';
+        document.getElementById('login-password').value = '';
+        document.getElementById('signup-email').value = '';
+        document.getElementById('signup-password').value = '';
+        await loadUserCloudData(user);
+        showToast('Account created and saved!');
+      } catch (err) {
+        setAuthMsg('Connection error. Please check your internet and try again.');
+      } finally {
+        btn.disabled = false;
       }
-
-      const profileRow = {
-        id: user.id,
-        email: pendingAuth.email,
-        name: document.getElementById('setup-name').value.trim(),
-        whatsapp: document.getElementById('setup-whatsapp').value.trim(),
-        country: document.getElementById('setup-country').value,
-        fixed_income: parseFloat(document.getElementById('setup-base-income').value) || 0,
-        savings_goal: 0,
-        current_year: new Date().getFullYear(),
-        current_month: new Date().getMonth() + 1
-      };
-
-      const { error: insErr } = await sb.from('profiles').upsert(profileRow);
-      btn.disabled = false;
-      if (insErr) {
-        showToast(insErr.message, 'error');
-        return;
-      }
-
-      pendingAuth = { email: '', password: '' };
-      document.getElementById('login-email').value = '';
-      document.getElementById('login-password').value = '';
-      await loadUserCloudData(user);
-      showToast('Account saved to Supabase Cloud!');
     });
 
     // Account Switcher Modal
@@ -1284,7 +1349,10 @@
     document.getElementById('add-new-account-btn').addEventListener('click', () => {
       document.getElementById('accounts-modal').classList.add('hidden');
       addingAccountMode = true;
+      needsProfileCompletion = false;
+      authMode = 'signin';
       pendingAuth = { email: '', password: '' };
+      setAuthMsg('');
       renderAuthOrApp();
     });
 
